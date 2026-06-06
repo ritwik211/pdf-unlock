@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF Unlocker — Remove PDF Password Instantly</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .drop-zone-active { border-color: #6366f1; background-color: #eef2ff; }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-50 to-indigo-50 flex flex-col">
+
+  <!-- Header -->
+  <header class="border-b border-slate-200 bg-white/80 backdrop-blur-sm sticky top-0 z-10">
+    <div class="max-w-3xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <svg class="w-7 h-7 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M8 11V7a4 4 0 018 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
+        </svg>
+        <span class="text-lg font-semibold text-slate-800">PDF Unlocker</span>
+      </div>
+      <span class="text-xs text-slate-400">Free &amp; private</span>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="flex-1 flex items-start justify-center px-4 py-16">
+    <div class="w-full max-w-lg">
+
+      <div class="text-center mb-10">
+        <h1 class="text-3xl font-bold text-slate-900 mb-3">Remove PDF Password</h1>
+        <p class="text-slate-500">Upload your locked PDF, enter the password, and download an unlocked copy instantly.</p>
+      </div>
+
+      <!-- Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-8">
+
+        <!-- Drop zone -->
+        <div id="drop-zone"
+          class="border-2 border-dashed border-slate-200 rounded-xl p-10 text-center cursor-pointer transition-colors hover:border-indigo-400 hover:bg-indigo-50"
+          onclick="document.getElementById('file-input').click()"
+        >
+          <input id="file-input" type="file" accept=".pdf" class="hidden" />
+          <svg id="upload-icon" class="mx-auto w-10 h-10 text-slate-300 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+              d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <p id="drop-label" class="text-sm text-slate-400">
+            <span class="text-indigo-600 font-medium">Click to upload</span> or drag &amp; drop
+          </p>
+          <p class="text-xs text-slate-300 mt-1">PDF files only · max 50 MB</p>
+        </div>
+
+        <!-- Password -->
+        <div class="mt-5">
+          <label class="block text-sm font-medium text-slate-700 mb-1">PDF Password</label>
+          <input id="password" type="password" placeholder="Enter password"
+            class="w-full border border-slate-200 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent transition" />
+        </div>
+
+        <!-- Error -->
+        <div id="error-box" class="hidden mt-4 bg-red-50 border border-red-100 text-red-600 text-sm rounded-lg px-4 py-3"></div>
+
+        <!-- Submit -->
+        <button id="submit-btn"
+          class="mt-6 w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white font-semibold py-3 rounded-xl transition-colors text-sm"
+          onclick="handleUnlock()"
+        >
+          Unlock PDF
+        </button>
+
+        <!-- Progress -->
+        <div id="progress" class="hidden mt-4 text-center text-sm text-slate-400">
+          <svg class="animate-spin inline w-4 h-4 mr-2 text-indigo-500" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+          </svg>
+          Unlocking your PDF…
+        </div>
+      </div>
+
+      <!-- Privacy note -->
+      <p class="text-center text-xs text-slate-400 mt-6">
+        🔒 Your file is processed in memory and deleted immediately. We never store your PDFs or passwords.
+      </p>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-100 py-6">
+    <p class="text-center text-xs text-slate-400">
+      Built with ❤️ · Open source on
+      <a href="https://github.com" class="text-indigo-500 hover:underline" target="_blank">GitHub</a>
+    </p>
+  </footer>
+
+<script>
+  const dropZone = document.getElementById('drop-zone');
+  const fileInput = document.getElementById('file-input');
+  const dropLabel = document.getElementById('drop-label');
+  let selectedFile = null;
+
+  // Drag and drop
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drop-zone-active'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drop-zone-active'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drop-zone-active');
+    const f = e.dataTransfer.files[0];
+    if (f) setFile(f);
+  });
+  fileInput.addEventListener('change', () => { if (fileInput.files[0]) setFile(fileInput.files[0]); });
+
+  function setFile(file) {
+    if (!file.name.toLowerCase().endsWith('.pdf')) {
+      showError('Please select a PDF file.');
+      return;
+    }
+    selectedFile = file;
+    dropLabel.innerHTML = `<span class="text-indigo-600 font-medium">${file.name}</span>`;
+    hideError();
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('error-box');
+    box.textContent = msg;
+    box.classList.remove('hidden');
+  }
+
+  function hideError() {
+    document.getElementById('error-box').classList.add('hidden');
+  }
+
+  async function handleUnlock() {
+    hideError();
+
+    if (!selectedFile) { showError('Please select a PDF file first.'); return; }
+    const password = document.getElementById('password').value;
+    if (!password) { showError('Please enter the PDF password.'); return; }
+
+    const btn = document.getElementById('submit-btn');
+    const progress = document.getElementById('progress');
+    btn.disabled = true;
+    progress.classList.remove('hidden');
+
+    try {
+      const form = new FormData();
+      form.append('file', selectedFile);
+      form.append('password', password);
+
+      const res = await fetch('/unlock', { method: 'POST', body: form });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({ detail: 'Something went wrong.' }));
+        showError(data.detail || 'Something went wrong.');
+        return;
+      }
+
+      // Trigger download
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const stem = selectedFile.name.replace(/\.pdf$/i, '');
+      a.href = url;
+      a.download = `${stem}_unlocked.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+
+    } catch (err) {
+      showError('Network error. Please try again.');
+    } finally {
+      btn.disabled = false;
+      progress.classList.add('hidden');
+    }
+  }
+</script>
+</body>
+</html>
